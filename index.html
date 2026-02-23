@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>🚗 History Road Adventure — ผจญภัยประวัติศาสตร์</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700;900&family=Outfit:wght@400;700;900&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            overflow: hidden;
+            background: #000;
+            font-family: 'Kanit', sans-serif;
+            touch-action: none;
+            user-select: none;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* ===== OVERLAYS ===== */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(12px);
+        }
+
+        .panel {
+            background: rgba(15, 20, 50, 0.95);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 28px;
+            padding: 40px;
+            max-width: 460px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 80px rgba(0, 0, 0, 0.6);
+        }
+
+        /* ===== TITLE ===== */
+        #titleScreen .panel {
+            background: linear-gradient(145deg, #0c1445, #1a237e);
+        }
+
+        .title-icon {
+            font-size: 72px;
+            margin-bottom: 12px;
+        }
+
+        .title-h1 {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 900;
+            font-size: clamp(28px, 5vw, 42px);
+            color: #fff;
+            text-shadow: 0 0 30px rgba(255, 152, 0, 0.6);
+            margin-bottom: 4px;
+        }
+
+        .title-sub {
+            color: #ff8f00;
+            font-size: 16px;
+            margin-bottom: 24px;
+            font-weight: 300;
+        }
+
+        .title-rules {
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: left;
+            color: #ccc;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .title-rules b {
+            color: #ffd740;
+        }
+
+        #playerNameInput {
+            width: 100%;
+            padding: 14px 20px;
+            border-radius: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            font-family: 'Kanit';
+            font-size: 18px;
+            outline: none;
+            text-align: center;
+            margin-bottom: 16px;
+            transition: border-color .3s;
+        }
+
+        #playerNameInput:focus {
+            border-color: #ff8f00;
+        }
+
+        #playerNameInput::placeholder {
+            color: rgba(255, 255, 255, 0.35);
+        }
+
+        .btn-start {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            font-family: 'Kanit';
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+            background: linear-gradient(135deg, #ff6d00, #ff9100);
+            box-shadow: 0 6px 25px rgba(255, 109, 0, 0.4);
+            transition: transform .15s, box-shadow .15s;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(255, 109, 0, 0.5);
+        }
+
+        .btn-start:active {
+            transform: scale(0.97);
+        }
+
+        /* ===== HUD ===== */
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            pointer-events: none;
+        }
+
+        #hearts {
+            display: flex;
+            gap: 4px;
+        }
+
+        .heart {
+            font-size: 24px;
+            transition: transform .3s;
+        }
+
+        .heart.alive {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.15);
+            }
+        }
+
+        #qProgress {
+            background: rgba(0, 0, 0, 0.5);
+            color: #fff;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        #coinJar {
+            pointer-events: none;
+            position: relative;
+            width: 60px;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #coinJar::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at center, rgba(255, 215, 0, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: jarGlow 2s infinite;
+        }
+
+        @keyframes jarGlow {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.6;
+            }
+
+            50% {
+                transform: scale(1.2);
+                opacity: 1;
+            }
+        }
+
+        .jar-icon {
+            font-size: 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        #coinCount {
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #ff6d00, #ffd740);
+            color: #fff;
+            font-weight: 900;
+            font-size: 14px;
+            padding: 2px 10px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+            z-index: 2;
+            white-space: nowrap;
+            font-family: 'Outfit';
+        }
+
+        /* ===== QUESTION PANEL ===== */
+        #questionPanel {
+            position: fixed;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 94%;
+            max-width: 700px;
+            animation: slideDown .4s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateX(-50%) translateY(-100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(-50%) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        #qText {
+            background: rgba(10, 15, 40, 0.92);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 18px;
+            padding: 14px 20px;
+            color: #fff;
+            font-size: clamp(14px, 2.5vw, 18px);
+            font-weight: 600;
+            text-align: center;
+            width: 100%;
+            line-height: 1.5;
+            margin-bottom: 8px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        #answerCards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            width: 100%;
+        }
+
+        .answer-card {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(10, 15, 40, 0.88);
+            backdrop-filter: blur(8px);
+            border: 2px solid;
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-size: clamp(11px, 2vw, 14px);
+            color: #fff;
+            line-height: 1.4;
+        }
+
+        .ans-label {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 16px;
+            color: #fff;
+        }
+
+        .ans-text {
+            flex: 1;
+        }
+
+        /* ===== D-PAD ===== */
+        #dpad {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 55;
+            display: none;
+            grid-template-columns: 60px 60px 60px;
+            grid-template-rows: 60px 60px;
+            gap: 4px;
+        }
+
+        .dpad-btn {
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            font-size: 24px;
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background .15s;
+        }
+
+        .dpad-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .dpad-left {
+            grid-column: 1;
+            grid-row: 1 / span 2;
+            align-self: center;
+            height: 60px;
+        }
+
+        .dpad-right {
+            grid-column: 3;
+            grid-row: 1 / span 2;
+            align-self: center;
+            height: 60px;
+        }
+
+        .dpad-up {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .dpad-down {
+            grid-column: 2;
+            grid-row: 2;
+        }
+
+        /* ===== GAME OVER / VICTORY ===== */
+        .result-icon {
+            font-size: 72px;
+            margin-bottom: 12px;
+        }
+
+        .result-title {
+            font-size: 32px;
+            font-weight: 900;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+
+        .result-name {
+            color: #ffd740;
+            font-size: 20px;
+            margin-bottom: 16px;
+        }
+
+        .result-coins {
+            font-family: 'Outfit';
+            font-size: 52px;
+            font-weight: 900;
+            margin: 12px 0;
+            line-height: 1;
+        }
+
+        .result-coins small {
+            font-size: 18px;
+            font-weight: 400;
+            opacity: 0.6;
+        }
+
+        .result-sub {
+            color: #aaa;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .btn-restart {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            font-family: 'Kanit';
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            background: linear-gradient(135deg, #3742fa, #7c4dff);
+            box-shadow: 0 6px 20px rgba(55, 66, 250, 0.3);
+            transition: transform .15s;
+        }
+
+        .btn-restart:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-restart:active {
+            transform: scale(0.97);
+        }
+
+        /* ===== LEADERBOARD TABLE ===== */
+        .lb-section {
+            margin-top: 20px;
+        }
+
+        .lb-section h3 {
+            color: #ffd740;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .lb-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .lb-table th {
+            color: #aaa;
+            font-weight: 400;
+            padding: 4px 8px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .lb-table td {
+            color: #fff;
+            padding: 6px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .lb-table tr.lb-me td {
+            color: #ffd740;
+            font-weight: 700;
+        }
+
+        /* Mobile fixes */
+        @media (max-width:600px) {
+            .panel {
+                padding: 24px 18px;
+            }
+
+            #answerCards {
+                grid-template-columns: 1fr;
+            }
+
+            #dpad {
+                bottom: 12px;
+                left: 12px;
+                grid-template-columns: 50px 50px 50px;
+                grid-template-rows: 50px 50px;
+            }
+
+            .dpad-btn {
+                font-size: 20px;
+            }
+
+            .dpad-left,
+            .dpad-right {
+                height: 50px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- ===== TITLE SCREEN ===== -->
+    <div id="titleScreen" class="overlay">
+        <div class="panel">
+            <div class="title-icon">🚗</div>
+            <h1 class="title-h1">History Road Adventure</h1>
+            <p class="title-sub">ผจญภัยไปกับประวัติศาสตร์ ม.1 — บทที่ 5 & 6</p>
+            <div class="title-rules">
+                🏁 ขับรถฝ่ากำแพงคำตอบ <b>40 ข้อ</b> ให้ถึงเส้นชัย!<br>
+                ⬅️➡️ ใช้ <b>ลูกศรซ้าย/ขวา</b> เลือกเลนคำตอบ ก. ข. ค. ง.<br>
+                ✅ ชนกำแพงถูก = ได้ <b>เหรียญทอง 1-10</b> เหรียญ<br>
+                💥 ชนกำแพงผิด = <b>ระเบิด!</b> เสียชีวิต 1 ดวง<br>
+                ❤️ มีทั้งหมด <b>5 ชีวิต</b> — หมดแล้ว Game Over!
+            </div>
+            <input type="text" id="playerNameInput" placeholder="พิมพ์ชื่อเล่นของคุณ..." maxlength="20"
+                autocomplete="off">
+            <button class="btn-start" id="startBtn">🏁 เริ่มผจญภัย!</button>
+        </div>
+    </div>
+
+    <!-- ===== HUD ===== -->
+    <div id="hud">
+        <div id="hearts"></div>
+        <div id="qProgress">0/40</div>
+        <div id="coinJar">
+            <span class="jar-icon">🏺</span>
+            <span id="coinCount">0</span>
+        </div>
+    </div>
+
+    <!-- ===== QUESTION PANEL ===== -->
+    <div id="questionPanel">
+        <div id="qText"></div>
+        <div id="answerCards"></div>
+    </div>
+
+    <!-- ===== D-PAD ===== -->
+    <div id="dpad">
+        <button class="dpad-btn dpad-left" data-dir="left">◀</button>
+        <button class="dpad-btn dpad-up" data-dir="up">▲</button>
+        <button class="dpad-btn dpad-down" data-dir="down">▼</button>
+        <button class="dpad-btn dpad-right" data-dir="right">▶</button>
+    </div>
+
+    <!-- ===== GAME OVER ===== -->
+    <div id="gameOverScreen" class="overlay" style="display:none">
+        <div class="panel">
+            <div class="result-icon">💥</div>
+            <div class="result-title">Game Over!</div>
+            <div class="result-name" id="goName"></div>
+            <div class="result-coins" style="color:#ff4757" id="goCoins">0<small> เหรียญ</small></div>
+            <div class="result-sub" id="goQ"></div>
+            <div class="lb-section">
+                <h3>🏆 Top 5 Leaderboard</h3>
+                <div id="goLeaderboard"></div>
+            </div>
+            <button class="btn-restart" id="restartBtn" style="margin-top:20px">🔄 เล่นใหม่อีกครั้ง</button>
+        </div>
+    </div>
+
+    <!-- ===== VICTORY ===== -->
+    <div id="victoryScreen" class="overlay" style="display:none">
+        <div class="panel" style="border-color:rgba(255,215,0,0.4);">
+            <div class="result-icon">🏆</div>
+            <div class="result-title" style="color:#ffd740">🎉 ถึงเส้นชัย!</div>
+            <div class="result-name" id="vicName"></div>
+            <div class="result-coins" style="color:#2ed573" id="vicCoins">0<small> เหรียญ</small></div>
+            <div class="result-sub">ยอดเยี่ยมมาก! คุณตอบครบ 40 ข้อแล้ว!</div>
+            <div class="lb-section">
+                <h3>🏆 Top 5 Leaderboard</h3>
+                <div id="vicLeaderboard"></div>
+            </div>
+            <button class="btn-restart" id="restartBtn2" style="margin-top:20px">🔄 เล่นใหม่อีกครั้ง</button>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="audio.js"></script>
+    <script src="game.js"></script>
+</body>
+
+</html>
