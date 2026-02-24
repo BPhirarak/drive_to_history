@@ -1,4 +1,4 @@
-// ====== History Road Adventure — Game Engine ======
+// ====== Drive to the Social — Game Engine ======
 const TOTAL_Q = 40, TOTAL_LIVES = 5, LANES = 4;
 const WALL_COLORS = ['#ff4757', '#3742fa', '#2ed573', '#ffa502'];
 const WALL_LABELS = ['ก', 'ข', 'ค', 'ง'];
@@ -437,15 +437,15 @@ const G = {
     },
 
     saveScore() {
-        let lb = JSON.parse(localStorage.getItem('historyRoadLB') || '[]');
+        let lb = JSON.parse(localStorage.getItem('socialRoadLB') || '[]');
         lb.push({ name: this.playerName, coins: this.coins, date: new Date().toLocaleDateString('th-TH') });
         lb.sort((a, b) => b.coins - a.coins);
         lb = lb.slice(0, 10);
-        localStorage.setItem('historyRoadLB', JSON.stringify(lb));
+        localStorage.setItem('socialRoadLB', JSON.stringify(lb));
     },
 
     renderLeaderboard(elId) {
-        const lb = JSON.parse(localStorage.getItem('historyRoadLB') || '[]');
+        const lb = JSON.parse(localStorage.getItem('socialRoadLB') || '[]');
         const el = document.getElementById(elId);
         if (!lb.length) { el.innerHTML = '<p style="color:#aaa">ยังไม่มีข้อมูล</p>'; return; }
         const medals = ['🥇', '🥈', '🥉', '4', '5'];
